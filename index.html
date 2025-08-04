@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Foraging Game</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.js"></script>
+  <style>
+    body { margin: 0; padding: 0; }
+    canvas { display: block; margin: auto; }
+    #overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: rgba(0,0,0,0.75);
+      color: white;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    #overlay button {
+      margin-top: 20px;
+      font-size: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <div id="overlay">
+    <h1>Welcome to the Foraging Game!</h1>
+    <p>You and your partner (the blue square) will collect berries from bushes.</p>
+    <p>You are the <span style="color: red; font-weight: bold">red square</span>. Use <strong>WASD</strong> keys to move.</p>
+    <p><strong>Purple berries</strong> earn you points. <strong>Orange berries</strong> lose you points.</p>
+    <p>Your final score = Your score + Partner's score − Wrong berries collected by both.</p>
+    <p>You’ll first go through a quick tutorial to practice!</p>
+    <button id="startButton">Start Tutorial</button>
+  </div>
+
+  <script>
+    class TutorialScene extends Phaser.Scene {
+      constructor() {
+        super({ key: 'TutorialScene' });
+      }
+
+      create() {
+        this.add.text(20, 20, 'Tutorial: Use WASD to move', { font: '20px Arial', fill: '#ffffff' });
+        this.player = this.physics.add.sprite(400, 300, null).setDisplaySize(20, 20).setTint(0xff0000);
+        this.player.body.setCollideWorldBounds(true);
+
+        this.bush1 = this.add.circle(500, 300, 20, 0x2e8b57);
+        this.berry = this.physics.add.sprite(500, 300, null).setDisplaySize(10, 10).setTint(0x800080);
+        this.berry.setData('type', 'purple');
+        this.phase = 0;
+
+        this.cursors = this.input.keyboard.addKeys({
+          W: Phaser.Input.Keyboard.KeyCodes.W,
+          A: Phaser.Input.Keyboard.KeyCodes.A,
+          S: Phaser.Input.Keyboard.KeyCodes.S,
+          D: Phaser.Input.Keyboard.KeyCodes.D
+        });
+      }
+
+      update() {
+        const speed = 200;
+        this.player.body.setVelocity(0);
+        if (this.cursors.W.isDown) this.player.body.setVelocityY(-speed);
+        if (this.cursors.S.isDown) this.player.body.setVelocityY(speed);
+        if (this.cursors.A.isDown) this.player.body.setVelocityX(-speed);
+        if (this.cursors.D.isDown) this.player.body.setVelocityX(speed);
+
+        if (this.phase === 0 && (this.cursors.W.isDown || this.cursors.A.isDown || this.cursors.S.isDown || this.cursors.D.isDown)) {
+          this.phase = 1;
+          this.add.text(20, 60, 'Good! Now move to the bush and collect the purple berry.', { font: '20px Arial', fill: '#ffffff' });
+        }
+
+        if (this.phase === 1 && Phaser.Math.Distance.Between(this.player.x, this.player.y, this.berry.x, this.berry.y) < 30) {
+          this.berry.destroy();
+          this.bush2 = this.add.circle(600, 300, 20, 0x2e8b57);
+          this.orangeBerry = this.physics.add.sprite(600, 300, null).setDisplaySize(10, 10).setTint(0xffa500);
+          this.orangeBerry.setData('type', 'orange');
+          this.phase = 2;
+          this.add.text(20, 100, 'Nice! Purple berries earn 1 point.', { font: '20px Arial', fill: '#ffffff' });
+          this.add.text(20, 140, 'Now collect an orange berry (they subtract points).', { font: '20px Arial', fill: '#ffffff' });
+        }
+
+        if (this.phase === 2 && this.orangeBerry && Phaser.Math.Distance.Between(this.player.x, this.player.y, this.orangeBerry.x, this.orangeBerry.y) < 30) {
+          this.orangeBerry.destroy();
+          this.phase = 3;
+          this.add.text(20, 180, 'Orange berries subtract 1 point.', { font: '20px Arial', fill: '#ffffff' });
+          this.add.text(20, 220, 'Final score = Your + Partner\'s points − Wrong berries collected.', { font: '20px Arial', fill: '#ffffff' });
+          this.add.text(20, 260, 'Click "Go!" to start the real game.', { font: '20px Arial', fill: '#ffffff' });
+          this.add.text(20, 300, 'Go!', { font: '26px Arial', fill: '#00f', backgroundColor: '#fff', padding: 10 })
+            .setInteractive()
+            .on('pointerdown', () => this.scene.start('MainGameScene'));
+        }
+      }
+    }
+
+    class MainGameScene extends Phaser.Scene {
+      constructor() {
+        super({ key: 'MainGameScene' });
+      }
+
+      create() {
+        this.add.text(20, 20, 'Main Game Started! Collect berries!', { font: '20px Arial', fill: '#ffffff' });
+        // Add game logic here (we'll keep it basic for now)
+      }
+    }
+
+    const config = {
+      type: Phaser.AUTO,
+      width: 800,
+      height: 600,
+      backgroundColor: '#4488aa',
+      physics: {
+        default: 'arcade',
+        arcade: {
+          gravity: { y: 0 },
+          debug: false
+        }
+      },
+      scene: [TutorialScene, MainGameScene]
+    };
+
+    const game = new Phaser.Game(config);
+
+    document.getElementById('startButton').addEventListener('click', () => {
+      document.getElementById('overlay').style.display = 'none';
+      game.scene.start('TutorialScene');
+    });
+  </script>
+</body>
+</html>
